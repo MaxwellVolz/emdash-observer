@@ -109,22 +109,19 @@ export default function DashChart({ data, showAbsolute, selectedMetrics }: DashC
           {
             dataKey: 'date',
             scaleType: 'time',
-            valueFormatter: (date: Date) => {
-              // For axis labels, show year only
-              // For tooltips, this will show full date
-              return date.toLocaleDateString('en-US', {
-                weekday: 'short',
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric'
-              });
-            },
+            valueFormatter: (date: Date) => date.toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric'
+            })
+
           }
         ]}
         yAxis={[
           {
+            label: 'percent',
             min: showAbsolute ? undefined : 0,
-            max: showAbsolute ? undefined : 1.0,
+            // max: showAbsolute ? undefined : 1.0,
             valueFormatter: (value: number) => {
               if (showAbsolute) {
                 // Format large numbers with K/M notation

@@ -64,9 +64,9 @@ for day in sorted_days:
         'emdash': emdash_count,
         'both': both_count,
         'emdashRate': round(emdash_rate, 4),
-        'dashRate': round(dash_rate / 100, 4),
+        'dashRate': round(dash_rate, 4),
         'bothRate': round(both_rate, 4),
-        'anyDashRate': round(any_dash_rate / 100, 4)
+        'anyDashRate': round(any_dash_rate, 4)
     })
 
 # Write sorted CSV
@@ -80,7 +80,7 @@ with open('processed_data/dash_sorted.csv', 'w', newline='') as f:
 
 # Write JSON
 print("Writing JSON to data/emdashdata.json...")
-with open('processed_data/processed.json', 'w') as f:
+with open('processed_data/emdashdata.json', 'w') as f:
     json.dump({
         'data': output_data,
         'meta': {
