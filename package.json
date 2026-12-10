@@ -1,43 +1,32 @@
 {
   "name": "emdash-observer",
-  "version": "1.0.0",
-  "description": "Use data from reddit comments to create an interesting visualization of **Em dash frequency in Reddit comments**",
-  "main": "index.js",
+  "version": "2.0.0",
+  "private": true,
+  "description": "How often Reddit comments contain an em dash, 2005 to now",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "deploy": "npm run build && mkdir -p ~/_git/intervolzdotcom/public/emdash-observer && cp -r /home/narfa/_git/emdash-observer/out/* ~/_git/intervolzdotcom/public/emdash-observer/ && echo 'Deployed to intervolz.com/emdash-observer'",
-    "lint": "next lint"
+    "data": "python3 scripts/build_data.py",
+    "deploy": "npm run build && rsync -a --delete out/ ~/_git/intervolzdotcom/public/emdash-observer/ && echo 'Copied to intervolzdotcom/public/emdash-observer (commit and push that repo to publish)'"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MaxwellVolz/emdash-observer.git"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/MaxwellVolz/emdash-observer/issues"
-  },
-  "homepage": "https://github.com/MaxwellVolz/emdash-observer#readme",
   "dependencies": {
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.1",
-    "@mui/icons-material": "^7.3.6",
-    "@mui/material": "^7.3.6",
-    "@mui/x-charts": "^8.22.0",
-    "@radix-ui/react-label": "^2.1.8",
-    "@radix-ui/react-slot": "^1.2.4",
-    "@radix-ui/react-switch": "^1.2.6",
-    "@radix-ui/react-toggle-group": "^1.1.11",
-    "lucide-react": "^0.560.0",
-    "next": "^16.0.9",
-    "react": "^19.2.2",
-    "react-dom": "^19.2.2"
+    "d3-array": "^3.2.4",
+    "d3-scale": "^4.0.2",
+    "d3-shape": "^3.2.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^25.0.0",
+    "@types/d3-array": "^3.2.1",
+    "@types/d3-scale": "^4.0.8",
+    "@types/d3-shape": "^3.1.7",
+    "@types/node": "^22.0.0",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "typescript": "^5.9.3"
