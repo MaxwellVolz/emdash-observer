@@ -181,7 +181,7 @@ export default function Chart({
             {refLine && (
               <g transform={`translate(0,${y(refLine.v)})`}>
                 <line className="ref" x2={iw} />
-                {refLine.side === 'right'
+                {iw < 420 ? null : refLine.side === 'right'
                   ? <text className="tick" x={iw - 4} y={15} textAnchor="end">{refLine.label}</text>
                   : <text className="tick" x={4} y={-5}>{refLine.label}</text>}
               </g>

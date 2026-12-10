@@ -42,6 +42,7 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+html, body { overflow-x: clip; }
 body {
   margin: 0;
   background: var(--plane);
@@ -86,7 +87,7 @@ input[type="search"] { min-width: 180px; }
 .grid .card { margin-bottom: 0; }
 .grid + .section-p { margin-top: 16px; }
 
-.chart { position: relative; }
+.chart { position: relative; min-width: 0; }
 .plot { position: relative; width: 100%; touch-action: pan-y; }
 .plot svg { display: block; overflow: visible; border-radius: 4px; }
 .grid-line, .grid { stroke: var(--grid); }
@@ -109,7 +110,7 @@ svg .end-v { fill: var(--text-primary); font-weight: 650; font-size: 13px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0 0 6px; padding: 0; font-size: 13px; color: var(--text-secondary); }
 .legend li, .tip-r { display: flex; align-items: center; gap: 6px; }
 .key { display: inline-block; width: 14px; height: 2px; border-radius: 1px; flex: none; }
-.tip { position: absolute; top: 8px; z-index: 2; pointer-events: none; min-width: 150px; padding: 8px 10px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14); font-size: 13px; white-space: nowrap; }
+.tip { position: absolute; top: 34px; z-index: 2; pointer-events: none; min-width: 150px; padding: 8px 10px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14); font-size: 13px; white-space: nowrap; }
 .tip-h { color: var(--text-secondary); margin-bottom: 3px; }
 .tip-r span:last-child { color: var(--text-secondary); }
 .events { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; font-size: 13px; color: var(--text-secondary); }
