@@ -29,7 +29,7 @@ def snapshot():
         elif os.path.exists(os.path.join(OUT, f"{m}.log")):
             state = "counting"
         log = os.path.join(OUT, f"{m}.log")
-        if state != "done" and os.path.exists(log) and re.search(r"curl: \(\d+\)", open(log).read()[-400:]):
+        if state != "done" and os.path.exists(log) and open(log).read().count("attempt-restart"):
             state = "retrying"
         done_days += d
         rows.append((m, d, state))
@@ -42,7 +42,7 @@ def render():
     frac = done_days / total
     start = None
     try:
-        start = os.path.getctime(os.path.join(OUT, f"{MONTHS[0]}.log"))
+        start = os.path.getmtime(os.path.join(OUT, ".started"))
     except OSError:
         pass
     lines = [f"Em dash count: first {DAYS} days of {len(MONTHS)} months", ""]

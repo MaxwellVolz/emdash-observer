@@ -19,7 +19,7 @@ one() {
       echo "$(date +%H:%M:%S) $m ok"; return 0
     fi
     echo "$(date +%H:%M:%S) $m attempt $attempt"
-    curl -sS --fail --retry 3 "$BASE/RC_$m.zst" 2>>"$OUT/$m.log" \
+    $PY "$HERE/stream_dl.py" "$BASE/RC_$m.zst" 2>>"$OUT/$m.log" \
       | zstd -d --long=31 -c 2>>"$OUT/$m.log" \
       | $PY "$HERE/count_stream.py" "$m" --days "$DAYS" --out "$OUT" 2>>"$OUT/$m.log"
     sleep 5
