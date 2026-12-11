@@ -1,90 +1,62 @@
 # Em Dash Observer
 
-A beautiful, interactive data visualization tracking em dash frequency in Reddit comments over nearly 20 years (2005-2025).
+How often Reddit comments contain an em dash (U+2014), from 2005 to now.
 
-## Overview
+Live: https://intervolz.com/emdash-observer/
 
-This project visualizes the evolution of em dash usage in 22.3 billion Reddit comments, revealing how punctuation patterns have changed over time. The data shows a 47% increase in em dash usage, suggesting growing sophistication in online writing.
+## What it found
 
-## Features
+- Em dash use on Reddit was flat near 0.15% of comments from 2019 until ChatGPT, then climbed to 0.39% by spring 2025.
+- The raw count kept climbing to 0.75% by October 2026, but that growth is templated text: AutoModerator messages from late 2025, and game subreddits that post each player's scorecard as a comment in 2026.
+- With AutoModerator, removed comments and template-heavy subreddits taken out, the rate fell from 0.38% in June 2025 to 0.29% in October 2026.
 
-- **Modern, full-screen visualization** with glassmorphism design
-- **Interactive D3.js charts** with zoom, pan, and hover tooltips
-- **Three metric views**: Em dashes, regular dashes, or combined usage
-- **Absolute vs. percentage toggle** to view raw counts or rates
-- **Responsive design** optimized for all screen sizes
-- **Dark mode support** with beautiful gradient backgrounds
+## What it shows
 
-## Tech Stack
+- The share of comments containing an em dash, monthly, weekly or daily, with drag-to-zoom and annotated events.
+- The em dash against the plain hyphen, both indexed to their 2019 to Oct 2022 average.
+- For June 2025 onward: a cleaned line with templated text removed, who writes the em-dash comments, the rate by comment length, tight versus spaced style, and the double hyphen and en dash.
+- A sortable, searchable subreddit table.
 
-- **Next.js 16** - React framework with static export
-- **TypeScript** - Type-safe development
-- **Tailwind CSS 4** - Modern utility-first styling
-- **D3.js 7** - Interactive data visualization
-- **Python 3** - Data processing pipeline
+## Data
 
-## Quick Start
+| Period | Coverage | Source |
+|---|---|---|
+| 2005-12 to 2025-05 | every comment, daily | `scripts/dash.csv`, computed by [jonatron](https://news.ycombinator.com/item?id=46236514) |
+| 2025-06 onward | every comment in the first 7 days of each month | `scripts/agg_out/RC_*.json`, computed here |
+
+Both come from the monthly Reddit comment dumps published by Pushshift and Arctic Shift on Academic Torrents.
+
+`dash.csv` columns are `day,kind,n`, where `day` is the Unix timestamp divided by 86400 and `kind` is one of:
+
+- `count`: all comments
+- `dash`: comments containing `-`
+- `emdash`: comments containing an em dash
+- `both`: comments containing both
+
+"Templated" subreddits are those where at least 20% of a month's comments contain an em dash (`TEMPLATE_SHARE` in `scripts/build_data.py`).
+
+`scripts/count_stream.py` reproduces those four numbers exactly for 2025-05-01, and adds more fields for the newer months (see its `DAY_FIELDS`).
+
+### Extending the data
+
+The dumps are 40 to 60 GB each, so they are streamed and never written to disk:
 
 ```bash
-# Install dependencies
+uv venv .venv-agg && uv pip install --python .venv-agg/bin/python orjson
+# OUT_DIR DAYS PARALLEL MONTH...
+PYTHON=.venv-agg/bin/python ./scripts/fetch_months.sh scripts/agg_out 7 4 2026-11 2026-12
+npm run data   # rebuilds lib/observer.json and the CSVs in public/data
+```
+
+Download speed is the limit. A 7-day window is roughly a quarter of a month's file. Downloads resume after a dropped connection, `scripts/net_watchdog.sh` pauses them while the machine is offline, and `scripts/progress.py` shows how far along a run is.
+
+## Develop
+
+```bash
 npm install
-
-# Run development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run start
+npm run dev      # http://localhost:3000/emdash-observer
+npm run build    # static export to out/
+npm run deploy   # build, then copy out/ into ../intervolzdotcom/public/emdash-observer
 ```
 
-Visit `http://localhost:3000` to view the visualization.
-
-## Data Processing
-
-The raw Reddit data is processed using the Python script:
-
-```bash
-cd scripts
-python3 process_data.py
-```
-
-This generates:
-- `data/dash_sorted.csv` - Sorted chronological data
-- `data/processed.json` - Optimized JSON for D3 visualization
-
-## Project Structure
-
-```
-emdash-observer/
-├── app/              # Next.js app directory
-├── components/       # React components (D3 chart)
-├── lib/              # Utilities and types
-├── data/             # Raw CSV data
-├── public/data/      # Processed JSON for web
-└── scripts/          # Data processing scripts
-```
-
-## Dataset
-
-- **Time Range**: December 2005 - May 2025 (19.5 years)
-- **Total Comments**: 22.3 billion
-- **Data Points**: 7,093 unique days
-- **Em Dash Usage**: Increased from 0.121% to 0.178%
-
-## Deployment
-
-The project exports to static HTML/CSS/JS:
-
-```bash
-npm run build
-```
-
-Deploy the `out/` directory to:
-- Vercel
-- Netlify
-- GitHub Pages
-- Any static hosting service
-
-
+Stack: Next.js 16 static export, React 19, d3-scale and d3-shape for the maths, hand-written SVG for the charts, plain CSS.
