@@ -41,6 +41,8 @@ export interface ExtBucket {
 
 export interface SubRow {
   templated: boolean;
+  /** 'nsfw' = most of its posts are marked 18+, 'unrated' = no posts seen to judge by */
+  rating: 'sfw' | 'nsfw' | 'unrated';
   name: string;
   n: number;
   em: number;
@@ -183,8 +185,8 @@ export const ext: ExtBucket[] = (() => {
   return out.filter((b) => b.cleanN > 0);
 })();
 
-export const subs: SubRow[] = (raw.subs.rows as unknown as [string, number, number, number, number, number][]).map(
-  ([name, n, em, n0, em0, t]) => ({ name, n, em, n0, em0, templated: t === 1 }),
+export const subs: SubRow[] = (raw.subs.rows as unknown as [string, number, number, number, number, number, number][]).map(
+  ([name, n, em, n0, em0, t, x]) => ({ name, n, em, n0, em0, templated: t === 1, rating: x === 1 ? 'nsfw' : x === 2 ? 'unrated' : 'sfw' }),
 );
 export const templateTop = (raw.clean as unknown as { month: string; top: [string, number, number][] }[]);
 export const subsWindow = { early: raw.subs.early as unknown as string[], late: raw.subs.late as unknown as string[] };

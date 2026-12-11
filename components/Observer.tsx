@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Chart, { ChartEvent, ChartSeries } from './Chart';
 import Subreddits from './Subreddits';
+import ByHand from './ByHand';
 import { allMonthly, buckets, ext, fmtMonth, HIST_END, meta, pooled, rate, Resolution, subs, templateTop } from '@/lib/data';
 
 const U = (y: number, m: number, d = 1) => Date.UTC(y, m - 1, d);
@@ -104,7 +105,7 @@ export default function Observer() {
         <p className="lede">
           The em dash (&#8212;) has no key on most keyboards, and chatbots are fond of it, which makes it a rough
           public tracer for machine-written text. I counted it in {big(meta.totalComments)} Reddit comments from{' '}
-          {meta.first.slice(0, 4)} to {fmtMonth(last)}. By the raw count, 1 in {Math.round(100 / latestRate)} comments
+          {meta.first.slice(0, 4)} to {fmtMonth(last)}<ByHand />. By the raw count, 1 in {Math.round(100 / latestRate)} comments
           now has one, against 1 in {Math.round(100 / base)} before ChatGPT. Take out AutoModerator and templated
           game posts and the rate has fallen {cleanDrop.toFixed(0)}% since June 2025.
         </p>

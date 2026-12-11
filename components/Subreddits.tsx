@@ -19,6 +19,7 @@ export default function Subreddits() {
   const [q, setQ] = useState('');
   const [shown, setShown] = useState(20);
   const [tmpl, setTmpl] = useState(false);
+  const [revealed, setRevealed] = useState<Set<string>>(new Set());
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase().replace(/^r\//, '');
@@ -45,7 +46,8 @@ export default function Subreddits() {
       <p className="sub">
         Share of comments containing an em dash, by subreddit, in the first weeks of {span(subsWindow.late)}. The change
         column compares with {span(subsWindow.early)}. AutoModerator and removed comments are left out, and so, unless
-        you tick the box, are subreddits where at least 1 in 5 comments has an em dash.
+        you tick the box, are subreddits where at least 1 in 5 comments has an em dash. Names of subreddits whose
+        posts are mostly marked 18+ stay hidden until you confirm.
       </p>
       <div className="filters inner">
         <div className="seg" role="group" aria-label="Sort">
@@ -81,10 +83,27 @@ export default function Subreddits() {
           <tbody>
             {vis.map((r) => (
               <tr key={r.name}>
-                <th scope="row"><a href={`https://www.reddit.com/r/${encodeURIComponent(r.name)}/`} rel="noreferrer">r/{r.name}</a></th>
+                <th scope="row">
+                  {r.rating === 'sfw' || revealed.has(r.name) ? (
+                    <>
+                      <a href={`https://www.reddit.com/r/${encodeURIComponent(r.name)}/`} rel="noreferrer">r/{r.name}</a>
+                      {r.rating !== 'sfw' && <span className="tag">{r.rating === 'nsfw' ? 'NSFW' : 'Unrated'}</span>}
+                    </>
+                  ) : (
+                    <span className="masked">
+                      <span className="tag">{r.rating === 'nsfw' ? 'NSFW' : 'Unrated'}</span>
+                      <span className="hidden-name">Name hidden</span>
+                      <button type="button" className="confirm" onClick={() => setRevealed(new Set(revealed).add(r.name))}>
+                        I&rsquo;m 18+, show
+                      </button>
+                    </span>
+                  )}
+                </th>
                 <td className="barcol">
-                  <span className="meter"><span style={{ width: `${(r.now / max) * 100}%` }} /></span>
-                  <span className="num">{r.now.toFixed(2)}%</span>
+                  <div className="barrow">
+                    <span className="meter"><span style={{ width: `${(r.now / max) * 100}%` }} /></span>
+                    <span className="num">{r.now.toFixed(2)}%</span>
+                  </div>
                 </td>
                 <td className="num">{r.delta == null ? '' : `${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta).toFixed(2)} pts`}</td>
                 <td className="num">{r.n.toLocaleString('en-US')}</td>

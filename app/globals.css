@@ -127,7 +127,7 @@ th, td { padding: 7px 10px; text-align: right; border-top: 1px solid var(--grid)
 thead th { border-top: 0; font-weight: 600; font-size: 13px; color: var(--text-secondary); position: sticky; top: 0; background: var(--surface-1); }
 th:first-child { text-align: left; font-weight: 500; }
 .subs .barcol { text-align: left; width: 46%; }
-.subs td.barcol { display: flex; align-items: center; gap: 10px; }
+.barrow { display: flex; align-items: center; gap: 10px; max-width: 260px; }
 .meter { flex: 1; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
 .meter span { display: block; height: 100%; border-radius: 4px; background: var(--series-1); }
 .subs + .link, #subreddits > .link { margin-top: 10px; display: inline-block; }
@@ -144,3 +144,12 @@ th:first-child { text-align: left; font-weight: 500; }
   .hint { display: none; }
   .subs .barcol { width: auto; min-width: 150px; }
 }
+
+.by-hand { font-style: italic; transition: opacity 0.7s ease; }
+.by-hand.going { opacity: 0; }
+.tag { display: inline-block; margin-left: 8px; padding: 0 6px; border: 1px solid var(--axis); border-radius: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.03em; color: var(--text-secondary); vertical-align: 1px; }
+.masked { display: inline-flex; align-items: center; gap: 8px; }
+.masked .tag { margin-left: 0; }
+.hidden-name { color: var(--text-secondary); font-style: italic; }
+.confirm { font: inherit; font-size: 12px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.confirm:hover { background: var(--wash); }

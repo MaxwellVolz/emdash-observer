@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 EPOCH = date(1970, 1, 1)
 TEMPLATE_SHARE = 0.20
+NSFW = json.load(open(os.path.join(HERE, "nsfw.json")))
 EXTRA = ["removed", "automod", "am_em", "bot", "bot_em", "en", "dd", "em_spaced", "em_tight", "em_chars", "chars",
          "n0", "n1", "n2", "n3", "e0", "e1", "e2", "e3"]
 
@@ -59,7 +60,7 @@ def main():
                 "n": S("count") - S("removed") - S("automod") - tn,
                 "em": S("emdash") - S("am_em") - te,
                 "tn": tn, "te": te,
-                "top": [list(r) for r in flagged[:6]],
+                "top": [list(r) for r in flagged if NSFW.get(r[0], 2) == 0][:6],
             })
 
     # ---- daily columns ------------------------------------------------------
@@ -108,7 +109,9 @@ def main():
             for s, (n, e) in subs_by_month[m].items():
                 agg[s][2] += n
                 agg[s][3] += e
-        rows = [[s] + v + [1 if v[1] / v[0] >= TEMPLATE_SHARE else 0] for s, v in agg.items() if v[0] >= 3000 and not s.startswith("u_")]
+        # 1 = most posts marked over_18, 0 = not, 2 = no posts seen (see nsfw_stream.py)
+        nsfw = json.load(open(os.path.join(HERE, "nsfw.json")))
+        rows = [[s] + v + [1 if v[1] / v[0] >= TEMPLATE_SHARE else 0, nsfw.get(s, 2)] for s, v in agg.items() if v[0] >= 3000 and not s.startswith("u_")]
         rows.sort(key=lambda r: -r[1])
         subs_out = {"early": early, "late": late, "rows": rows[:2500]}
 
@@ -146,7 +149,7 @@ def main():
                 w.writerow([iso(day), "full", r["count"], r["dash"], r["emdash"], r["both"]] + [""] * len(EXTRA))
     with open(os.path.join(ROOT, "public", "data", "emdash-subreddits.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["subreddit", "late_comments", "late_with_em_dash", "early_comments", "early_with_em_dash", "templated"])
+        w.writerow(["subreddit", "late_comments", "late_with_em_dash", "early_comments", "early_with_em_dash", "templated", "nsfw_1_yes_0_no_2_unrated"])
         w.writerows(subs_out["rows"])
 
     with open(os.path.join(ROOT, "public", "data", "emdash-cleaned-monthly.csv"), "w", newline="") as f:
