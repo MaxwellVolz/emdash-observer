@@ -14,6 +14,7 @@ out = sys.stdout.buffer
 offset = 0
 total = None
 fails = 0
+first_fail = None
 while total is None or offset < total:
     try:
         req = urllib.request.Request(url, headers={"Range": f"bytes={offset}-", "User-Agent": "curl/8"})
@@ -35,14 +36,17 @@ while total is None or offset < total:
                     sys.exit(0)  # the counter has what it needs
                 offset += len(chunk)
                 fails = 0
+                first_fail = None
     except (BrokenPipeError, KeyboardInterrupt):
         sys.exit(0)
     except Exception as e:  # dropped connection, timeout, 5xx
         fails += 1
         print(f"dl: {type(e).__name__}: {e} at byte {offset:,} (retry {fails})", file=sys.stderr, flush=True)
-        if fails > 60:
+        if first_fail is None:
+            first_fail = time.time()
+        if time.time() - first_fail > 48 * 3600:  # two days without a single byte
             sys.exit(1)
-        time.sleep(min(60, 2 * fails))
+        time.sleep(min(30, 2 * fails))
 try:
     out.flush()
 except BrokenPipeError:

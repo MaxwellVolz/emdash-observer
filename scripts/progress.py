@@ -55,6 +55,12 @@ def render():
         eta = f"   elapsed {el / 3600:.1f} h, about {left / 3600:.1f} h left"
     elif start:
         eta = f"   elapsed {(time.time() - start) / 60:.0f} min, first days still downloading"
+    try:
+        wd = open(os.path.join(OUT, "watchdog.log")).read().strip().splitlines()[-1]
+        if "offline" in wd:
+            lines += ["", "  PAUSED: internet is down. Nothing is lost; it resumes on reconnect. (" + wd[:19] + ")"]
+    except OSError:
+        pass
     lines += ["", f"  TOTAL    {bar(frac, 30)}  {frac * 100:5.1f}%  ({done_days}/{total} days, {comments / 1e6:,.0f}M comments){eta}"]
     return "\n".join(lines)
 
