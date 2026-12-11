@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Chart, { ChartEvent, ChartSeries } from './Chart';
 import Subreddits from './Subreddits';
-import { allMonthly, buckets, ext, fmtMonth, HIST_END, meta, pooled, rate, Resolution, subs } from '@/lib/data';
+import { allMonthly, buckets, ext, fmtMonth, HIST_END, meta, pooled, rate, Resolution, subs, templateTop } from '@/lib/data';
 
 const U = (y: number, m: number, d = 1) => Date.UTC(y, m - 1, d);
 
@@ -43,26 +43,39 @@ export default function Observer() {
   const baseDash = pooled(BASE_FROM, BASE_TO, 'dash');
   const latest = allMonthly[allMonthly.length - 1];
   const latestRate = rate(latest.em, latest.count)!;
-  const peak = allMonthly.reduce((a, b) => ((rate(b.em, b.count) ?? 0) > (rate(a.em, a.count) ?? 0) && b.t >= U(2010, 1) ? b : a), latest);
-  const peakRate = rate(peak.em, peak.count)!;
   const hasExt = ext.length >= 2;
-  const extDone = meta.extMonths.filter((m) => m.complete).length;
+  const cleanRate = (b: (typeof ext)[number]) => (b.cleanEm / b.cleanN) * 100;
+  const c0 = ext[0];
+  const c1 = ext[ext.length - 1];
+  const cleanDrop = hasExt ? (1 - cleanRate(c1) / cleanRate(c0)) * 100 : 0;
+  const histPeak = allMonthly.filter((b) => !b.sample).reduce((a, b) => (rate(b.em, b.count)! > rate(a.em, a.count)! && b.t >= U(2010, 1) ? b : a), allMonthly.filter((b) => !b.sample).slice(-1)[0]);
+  const histPeakRate = rate(histPeak.em, histPeak.count)!;
 
-  const main: ChartSeries[] = useMemo(() => [{
-    key: 'em',
-    label: 'Comments with an em dash',
-    color: 'var(--series-1)',
-    points: buckets(res).map((b) => ({ t: b.t, v: rate(b.em, b.count), label: b.label, dot: b.sample && res !== 'day' })),
-  }], [res]);
+  const main: ChartSeries[] = useMemo(() => {
+    const raw: ChartSeries = {
+      key: 'em',
+      label: 'All comments',
+      color: 'var(--series-1)',
+      points: buckets(res).map((b) => ({ t: b.t, v: rate(b.em, b.count), label: b.label, dot: b.sample && res !== 'day' })),
+    };
+    if (res === 'day' || ext.length < 2) return [raw];
+    return [raw, {
+      key: 'clean',
+      label: 'Templates removed',
+      color: 'var(--series-2)',
+      points: ext.map((b) => ({ t: b.t, v: (b.cleanEm / b.cleanN) * 100, label: b.label, dot: true })),
+    }];
+  }, [res]);
 
   const indexed: ChartSeries[] = useMemo(() => [
     { key: 'em', label: 'Em dash', color: 'var(--series-1)', points: allMonthly.map((b) => ({ t: b.t, v: (rate(b.em, b.count)! / base) * 100, label: b.label, dot: b.sample })) },
     { key: 'dash', label: 'Hyphen', color: 'var(--series-2)', points: allMonthly.map((b) => ({ t: b.t, v: (rate(b.dash, b.count)! / baseDash) * 100, label: b.label, dot: b.sample })) },
   ], [base, baseDash]);
 
-  const people: ChartSeries[] = [
-    { key: 'all', label: 'All comments', color: 'var(--series-1)', points: ext.map((b) => ({ t: b.t, v: rate(b.em, b.count), label: b.label, dot: true })) },
-    { key: 'ppl', label: 'Bots removed', color: 'var(--series-2)', points: ext.map((b) => ({ t: b.t, v: rate(b.em - b.am_em - b.bot_em, b.count - b.removed - b.automod - b.bot), label: b.label, dot: true })) },
+  const who: ChartSeries[] = [
+    { key: 'rest', label: 'Everyone else', color: 'var(--series-1)', points: ext.map((b) => ({ t: b.t, v: rate(b.em - b.am_em - b.tmplEm, b.em), label: b.label, dot: true })) },
+    { key: 'am', label: 'AutoModerator', color: 'var(--series-2)', points: ext.map((b) => ({ t: b.t, v: rate(b.am_em, b.em), label: b.label, dot: true })) },
+    { key: 'tm', label: 'Template subreddits', color: 'var(--series-3)', points: ext.map((b) => ({ t: b.t, v: rate(b.tmplEm, b.em), label: b.label, dot: true })) },
   ];
   const LEN = ['Under 100 characters', '100 to 299', '300 to 999', '1,000 or more'];
   const byLength: ChartSeries[] = LEN.map((label, i) => ({
@@ -78,22 +91,22 @@ export default function Observer() {
     { key: 'dd', label: 'Double hyphen --', color: 'var(--series-2)', points: ext.map((b) => ({ t: b.t, v: rate(b.dd, b.count), label: b.label, dot: true })) },
     { key: 'en', label: 'En dash –', color: 'var(--series-3)', points: ext.map((b) => ({ t: b.t, v: rate(b.en, b.count), label: b.label, dot: true })) },
   ];
-  const e0 = ext[0];
-  const e1 = ext[ext.length - 1];
-  const perComment = (b: typeof e0) => b.em_chars / b.em;
+  const lastTop = templateTop[templateTop.length - 1]?.top.slice(0, 4) ?? [];
 
   return (
     <main className="viz-root">
       <header className="top">
         <p className="eyebrow">Em Dash Observer</p>
         <h1>
-          <span className="hero-n">1 in {Math.round(100 / latestRate)}</span> Reddit comments now contains an em dash.
-          Before ChatGPT it was 1 in {Math.round(100 / base)}.
+          Reddit&rsquo;s em dash boom <span className="hero-n">peaked in 2025</span>. What looks like growth since
+          then is bots and game scorecards.
         </h1>
         <p className="lede">
-          The em dash (&#8212;) has no key on most keyboards, and large language models are fond of it. That makes it a
-          rough, public tracer for machine-written text. This page counts it in {big(meta.totalComments)} Reddit
-          comments from {meta.first.slice(0, 4)} to {fmtMonth(last)}.
+          The em dash (&#8212;) has no key on most keyboards, and chatbots are fond of it, which makes it a rough
+          public tracer for machine-written text. I counted it in {big(meta.totalComments)} Reddit comments from{' '}
+          {meta.first.slice(0, 4)} to {fmtMonth(last)}. By the raw count, 1 in {Math.round(100 / latestRate)} comments
+          now has one, against 1 in {Math.round(100 / base)} before ChatGPT. Take out AutoModerator and templated
+          game posts and the rate has fallen {cleanDrop.toFixed(0)}% since June 2025.
         </p>
       </header>
 
@@ -104,22 +117,21 @@ export default function Observer() {
           <div className="tile-s">the pre-ChatGPT baseline</div>
         </div>
         <div className="tile">
-          <div className="tile-l">Latest, {latest.label}</div>
+          <div className="tile-l">Full-count peak, {histPeak.label}</div>
+          <div className="tile-v">{pct(histPeakRate)}</div>
+          <div className="tile-s">{(histPeakRate / base).toFixed(1)} times the baseline</div>
+        </div>
+        <div className="tile">
+          <div className="tile-l">Raw, {latest.label}</div>
           <div className="tile-v">{pct(latestRate)}</div>
           <div className="tile-s">{(latestRate / base).toFixed(1)} times the baseline</div>
         </div>
         <div className="tile">
-          <div className="tile-l">Peak, {peak.label}</div>
-          <div className="tile-v">{pct(peakRate)}</div>
-          <div className="tile-s">{(peakRate / base).toFixed(1)} times the baseline</div>
-        </div>
-        <div className="tile">
-          <div className="tile-l">Comments counted</div>
-          <div className="tile-v">{big(meta.totalComments)}</div>
-          <div className="tile-s">{big(meta.extComments)} of them since June 2025</div>
+          <div className="tile-l">Templates removed, {c1.label}</div>
+          <div className="tile-v">{pct(cleanRate(c1))}</div>
+          <div className="tile-s">down from {pct(cleanRate(c0))} in {fmtMonth(c0.t)}</div>
         </div>
       </section>
-
       <div className="filters" role="group" aria-label="Chart range and resolution">
         <div className="seg" role="group" aria-label="Date range">
           {PRESETS.map((p) => (
@@ -139,8 +151,9 @@ export default function Observer() {
       <section className="card">
         <h2>Share of Reddit comments containing an em dash</h2>
         <p className="sub">
-          Percent of all comments posted in each period. Through May 2025 every comment is counted. After that, each
-          dot is the first seven days of a month.
+          Percent of comments posted in each period. Through May 2025 every comment is counted. After that, each dot
+          is the first seven days of a month. The second line drops AutoModerator, removed comments, and subreddits
+          where at least 1 in 5 comments has an em dash. It can only be computed from June 2025.
         </p>
         <Chart
           title="Share of Reddit comments containing an em dash"
@@ -158,7 +171,7 @@ export default function Observer() {
       </section>
 
       <section className="card">
-        <h2>The hyphen did not move</h2>
+        <h2>The hyphen did not follow</h2>
         <p className="sub">
           Both marks indexed to their own 2019 to Oct 2022 average (100). If people had simply started punctuating
           more, the hyphen would have risen too.
@@ -166,47 +179,47 @@ export default function Observer() {
         <Chart title="Em dash and hyphen use, indexed to the 2019 to 2022 average" series={indexed} format={idx} height={320} domain={range} shadeFrom={HIST_END} refLine={{ v: 100, label: 'baseline = 100' }} />
       </section>
 
-      <h2 className="section-h">A closer look, June 2025 onward</h2>
+      <h2 className="section-h">What happened after mid-2025</h2>
       <p className="section-p">
-        For the newer months I re-read the raw comments, so there is more to measure than a yes or no.
-        {hasExt ? ` ${extDone} of 17 monthly samples are in.` : ' These charts fill in as the monthly samples finish counting.'}
+        For June 2025 onward I re-read the raw comments, {big(meta.extComments)} of them, so there is more to go on
+        than a yes or no. Two things took over the count. In October and November 2025, the share of AutoModerator
+        comments containing an em dash went from about 1% to over 6%. In 2026, game subreddits began posting each player&rsquo;s
+        scorecard as a comment, em dash included
+        {lastTop.length > 0 && <> (in {fmtMonth(c1.t)} the largest were {lastTop.map((t) => 'r/' + t[0]).join(', ')})</>}.
       </p>
 
       {hasExt && (
         <div className="grid">
           <section className="card">
-            <h3>Is it bots?</h3>
+            <h3>Who writes the em-dash comments</h3>
             <p className="sub">
-              Share of comments with an em dash, before and after dropping AutoModerator, accounts whose names end in
-              &ldquo;bot&rdquo;, and removed comments.
+              Share of all comments containing an em dash, by source. Template subreddits are those where at least 1
+              in 5 comments has one.
             </p>
-            <Chart title="Em dash share with and without bot accounts" series={people} format={pct} height={250} />
+            <Chart title="Share of em-dash comments by source" series={who} format={pct0} height={250} />
           </section>
           <section className="card">
-            <h3>Is it longer comments?</h3>
-            <p className="sub">Share of comments with an em dash, by comment length. Longer comments have more room for one, so each length band is tracked on its own.</p>
+            <h3>By comment length</h3>
+            <p className="sub">
+              Share of comments with an em dash, by length in characters, all comments. The two middle bands jump
+              when the templates arrive. The longest comments barely move.
+            </p>
             <Chart title="Em dash share by comment length" series={byLength} format={pct} height={250} />
           </section>
           <section className="card">
-            <h3>Tight or spaced?</h3>
+            <h3>Tight or spaced</h3>
             <p className="sub">
-              Of comments with an em dash, the share that set it tight against the words and the share that put spaces
-              around it. A comment can do both. Chatbots usually write it tight.
+              Of comments with an em dash, the share that set it tight against the words and the share that put
+              spaces around it. A comment can do both. Chatbots usually write it tight. The templates tend to use spaces.
             </p>
             <Chart title="Em dash spacing style among comments that use one" series={style} format={pct0} height={250} />
           </section>
           <section className="card">
             <h3>The other dashes</h3>
-            <p className="sub">Share of comments containing each mark. Two hyphens is how most people type a dash by hand.</p>
+            <p className="sub">Share of all comments containing each mark. Two hyphens is how most people type a dash by hand.</p>
             <Chart title="Share of comments with an em dash, a double hyphen, or an en dash" series={others} format={pct} height={250} />
           </section>
         </div>
-      )}
-      {hasExt && (
-        <p className="section-p">
-          A comment that uses the em dash at all used it {perComment(e0).toFixed(2)} times on average in {fmtMonth(e0.t)} and{' '}
-          {perComment(e1).toFixed(2)} times in {fmtMonth(e1.t)}.
-        </p>
       )}
 
       {subs.length > 0 && <Subreddits />}
@@ -233,6 +246,13 @@ export default function Observer() {
             value on average, and by {meta.firstWeekCheck.maxAbsPct}% at worst.
           </li>
           <li>
+            <strong>Templates removed.</strong> For June 2025 onward, the second line leaves out AutoModerator,
+            removed and deleted comments, and any subreddit where at least 20% of that month&rsquo;s comments contain
+            an em dash. Moving that threshold to 10% or 5% changes the latest figure by less than 0.02 points. The
+            2005 to May 2025 counts cannot be cleaned this way, so compare the cleaned line only with itself. In
+            June 2025 cleaning lowered the rate by 3%.
+          </li>
+          <li>
             <strong>What counts.</strong> A comment counts once if its body contains U+2014 anywhere, including inside
             a quote or a link. The denominator is all comments, including removed ones.
           </li>
@@ -245,11 +265,15 @@ export default function Observer() {
             this number.
           </li>
           <li>Reddit itself changes: which communities are large, what gets removed, and how the archive is collected (the archivers flagged a change in method for October 2026).</li>
-          <li>A falling rate would not mean less machine text. Models and their users can drop the habit.</li>
+          <li>
+            A falling rate does not mean less machine text. Models and their users can drop the habit, and by late
+            2025 the em dash was widely known as a tell.
+          </li>
+          <li>The cleaning rule is blunt. It will miss templates in quiet subreddits and bots with ordinary names.</li>
         </ul>
         <h3>Data and code</h3>
         <p>
-          <a href="data/emdash-daily.csv" download>Daily counts (CSV)</a> · <a href="data/emdash-subreddits.csv" download>Subreddit counts (CSV)</a> ·{' '}
+          <a href="data/emdash-daily.csv" download>Daily counts (CSV)</a> · <a href="data/emdash-cleaned-monthly.csv" download>Cleaned monthly counts (CSV)</a> · <a href="data/emdash-subreddits.csv" download>Subreddit counts (CSV)</a> ·{' '}
           <a href="https://github.com/MaxwellVolz/emdash-observer">Source on GitHub</a>
         </p>
       </section>

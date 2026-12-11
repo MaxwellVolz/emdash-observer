@@ -33,9 +33,14 @@ export interface ExtBucket {
   chars: number;
   n: number[];
   e: number[];
+  /** after dropping AutoModerator, removed comments and templated subreddits */
+  cleanN: number;
+  cleanEm: number;
+  tmplEm: number;
 }
 
 export interface SubRow {
+  templated: boolean;
   name: string;
   n: number;
   em: number;
@@ -153,7 +158,7 @@ export const ext: ExtBucket[] = (() => {
     if (!cur || cur.t !== t) {
       cur = {
         t, label: '', days: 0, count: 0, em: 0, removed: 0, automod: 0, am_em: 0, bot: 0, bot_em: 0,
-        en: 0, dd: 0, em_spaced: 0, em_tight: 0, em_chars: 0, chars: 0, n: [0, 0, 0, 0], e: [0, 0, 0, 0],
+        en: 0, dd: 0, em_spaced: 0, em_tight: 0, em_chars: 0, chars: 0, n: [0, 0, 0, 0], e: [0, 0, 0, 0], cleanN: 0, cleanEm: 0, tmplEm: 0,
       };
       out.push(cur);
     }
@@ -169,13 +174,19 @@ export const ext: ExtBucket[] = (() => {
       cur.e[b] += E['e' + b][i];
     }
   });
-  for (const b of out) b.label = sampleLabel(b.t, b.days);
-  return out.filter((b) => b.days >= 3);
+  const clean = raw.clean as unknown as { month: string; n: number; em: number; tn: number; te: number }[];
+  for (const b of out) {
+    b.label = sampleLabel(b.t, b.days);
+    const c = clean.find((x) => Date.UTC(+x.month.slice(0, 4), +x.month.slice(5) - 1, 1) === b.t);
+    if (c) { b.cleanN = c.n; b.cleanEm = c.em; b.tmplEm = c.te; }
+  }
+  return out.filter((b) => b.cleanN > 0);
 })();
 
-export const subs: SubRow[] = (raw.subs.rows as unknown as [string, number, number, number, number][]).map(
-  ([name, n, em, n0, em0]) => ({ name, n, em, n0, em0 }),
+export const subs: SubRow[] = (raw.subs.rows as unknown as [string, number, number, number, number, number][]).map(
+  ([name, n, em, n0, em0, t]) => ({ name, n, em, n0, em0, templated: t === 1 }),
 );
+export const templateTop = (raw.clean as unknown as { month: string; top: [string, number, number][] }[]);
 export const subsWindow = { early: raw.subs.early as unknown as string[], late: raw.subs.late as unknown as string[] };
 
 export const allMonthly = monthly;

@@ -15,6 +15,7 @@ from datetime import date, timedelta
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 EPOCH = date(1970, 1, 1)
+TEMPLATE_SHARE = 0.20
 EXTRA = ["removed", "automod", "am_em", "bot", "bot_em", "en", "dd", "em_spaced", "em_tight", "em_chars", "chars",
          "n0", "n1", "n2", "n3", "e0", "e1", "e2", "e3"]
 
@@ -35,6 +36,7 @@ def main():
     ext = {}
     months = []
     subs_by_month = {}
+    clean = []
     for path in sorted(glob.glob(os.path.join(HERE, "agg_out", "RC_*.json"))):
         d = json.load(open(path))
         days = {int(k): v for k, v in d["days"].items()}
@@ -47,6 +49,18 @@ def main():
         months.append({"month": d["month"], "days": len(days), "complete": d["complete"]})
         if d["complete"]:
             subs_by_month[d["month"]] = d["subs"]
+            # "Templated" subreddits: at least TEMPLATE_SHARE of the month's comments carry an
+            # em dash. In practice these are games that post a scorecard as the player's comment.
+            S = lambda k: sum(v[k] for v in days.values())
+            flagged = sorted(((s, v[0], v[1]) for s, v in d["subs"].items() if v[1] / v[0] >= TEMPLATE_SHARE), key=lambda r: -r[2])
+            tn, te = sum(r[1] for r in flagged), sum(r[2] for r in flagged)
+            clean.append({
+                "month": d["month"],
+                "n": S("count") - S("removed") - S("automod") - tn,
+                "em": S("emdash") - S("am_em") - te,
+                "tn": tn, "te": te,
+                "top": [list(r) for r in flagged[:6]],
+            })
 
     # ---- daily columns ------------------------------------------------------
     all_days = sorted(set(hist) | set(ext))
@@ -94,7 +108,7 @@ def main():
             for s, (n, e) in subs_by_month[m].items():
                 agg[s][2] += n
                 agg[s][3] += e
-        rows = [[s] + v for s, v in agg.items() if v[0] >= 3000 and not s.startswith("u_")]
+        rows = [[s] + v + [1 if v[1] / v[0] >= TEMPLATE_SHARE else 0] for s, v in agg.items() if v[0] >= 3000 and not s.startswith("u_")]
         rows.sort(key=lambda r: -r[1])
         subs_out = {"early": early, "late": late, "rows": rows[:2500]}
 
@@ -112,6 +126,7 @@ def main():
         },
         "daily": cols,
         "ext": ext_cols,
+        "clean": clean,
         "subs": subs_out,
     }
     os.makedirs(os.path.join(ROOT, "lib"), exist_ok=True)
@@ -131,8 +146,14 @@ def main():
                 w.writerow([iso(day), "full", r["count"], r["dash"], r["emdash"], r["both"]] + [""] * len(EXTRA))
     with open(os.path.join(ROOT, "public", "data", "emdash-subreddits.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["subreddit", "late_comments", "late_with_em_dash", "early_comments", "early_with_em_dash"])
+        w.writerow(["subreddit", "late_comments", "late_with_em_dash", "early_comments", "early_with_em_dash", "templated"])
         w.writerows(subs_out["rows"])
+
+    with open(os.path.join(ROOT, "public", "data", "emdash-cleaned-monthly.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["month", "comments_kept", "with_em_dash_kept", "template_subreddit_comments", "template_subreddit_with_em_dash"])
+        for c in clean:
+            w.writerow([c["month"], c["n"], c["em"], c["tn"], c["te"]])
 
     m = out["meta"]
     print(f"{m['first']} .. {m['last']}  total={m['totalComments']:,}  ext={m['extComments']:,}")

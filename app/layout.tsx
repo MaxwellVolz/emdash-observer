@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
-const title = 'Em Dash Observer: em dashes in 20 years of Reddit comments';
+const title = 'Em Dash Observer: Reddit\u2019s em dash boom peaked in 2025';
 const description =
-  'How often Reddit comments contain an em dash, from 2005 to now, counted across more than 23 billion comments. Interactive charts, subreddit breakdown, and the data.';
+  'Em dashes counted in 23.6 billion Reddit comments, 2005 to 2026. The rate rose 2.6 times after ChatGPT, peaked in spring 2025, and the growth since is AutoModerator and game scorecards.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://intervolz.com'),

@@ -18,11 +18,12 @@ export default function Subreddits() {
   const [min, setMin] = useState(20000);
   const [q, setQ] = useState('');
   const [shown, setShown] = useState(20);
+  const [tmpl, setTmpl] = useState(false);
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase().replace(/^r\//, '');
     const r = subs
-      .filter((s) => s.n >= min && (!needle || s.name.toLowerCase().includes(needle)))
+      .filter((s) => (tmpl || !s.templated) && s.n >= min && (!needle || s.name.toLowerCase().includes(needle)))
       .map((s) => {
         const now = (s.em / s.n) * 100;
         const then = s.n0 >= MIN_EARLY ? (s.em0 / s.n0) * 100 : null;
@@ -33,7 +34,7 @@ export default function Subreddits() {
     if (sort === 'size') r.sort((a, b) => b.n - a.n);
     if (sort === 'rise') r.sort((a, b) => (b.delta ?? -1e9) - (a.delta ?? -1e9));
     return r;
-  }, [sort, min, q]);
+  }, [sort, min, q, tmpl]);
 
   const vis = rows.slice(0, shown);
   const max = Math.max(...vis.map((r) => r.now), 0.01);
@@ -43,7 +44,8 @@ export default function Subreddits() {
       <h2>Where the em dashes are</h2>
       <p className="sub">
         Share of comments containing an em dash, by subreddit, in the first weeks of {span(subsWindow.late)}. The change
-        column compares with {span(subsWindow.early)}. AutoModerator and removed comments are left out.
+        column compares with {span(subsWindow.early)}. AutoModerator and removed comments are left out, and so, unless
+        you tick the box, are subreddits where at least 1 in 5 comments has an em dash.
       </p>
       <div className="filters inner">
         <div className="seg" role="group" aria-label="Sort">
@@ -59,6 +61,10 @@ export default function Subreddits() {
             <option value={100000}>100,000</option>
           </select>
           comments
+        </label>
+        <label className="field">
+          <input type="checkbox" checked={tmpl} onChange={(e) => { setTmpl(e.target.checked); setShown(20); }} />
+          Include template subreddits
         </label>
         <input type="search" placeholder="Find a subreddit" aria-label="Find a subreddit" value={q} onChange={(e) => { setQ(e.target.value); setShown(20); }} />
       </div>

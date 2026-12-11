@@ -39,3 +39,6 @@ yarn-error.log*
 next-env.d.ts
 .venv-agg/
 scripts/agg_validate/
+scripts/agg_out/*.log
+scripts/agg_out/.started
+scripts/agg_out.log

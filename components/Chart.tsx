@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 import { bisectLeft } from 'd3-array';
 import { scaleLinear, scaleUtc } from 'd3-scale';
 import { line as d3line } from 'd3-shape';
@@ -39,20 +41,22 @@ interface Props {
 }
 
 const M = { top: 26, right: 18, bottom: 28, left: 50 };
+const EVENT_TOP = 46; // room for two rows of event badges
 
 export default function Chart({
   title, series, format, height = 340, domain, events = [], shadeFrom, shadeLabel, refLine, onZoom, onReset,
 }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(720);
+  const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null); // index into xs
   const [drag, setDrag] = useState<{ x0: number; x1: number } | null>(null);
   const [table, setTable] = useState(false);
   const clip = useId();
 
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return;
+    setWidth(Math.max(280, Math.round(el.getBoundingClientRect().width)));
     const ro = new ResizeObserver(([e]) => setWidth(Math.max(280, Math.round(e.contentRect.width))));
     ro.observe(el);
     return () => ro.disconnect();
@@ -71,9 +75,12 @@ export default function Chart({
   }, [series, domain, refLine]);
 
   const endLabels = series.length > 1;
-  const right = endLabels ? 118 : M.right;
+  const longest = Math.max(...series.map((s) => s.label.length));
+  const endNames = endLabels && width >= 720 && longest <= 20;
+  const right = endLabels ? (endNames ? 52 + longest * 5.7 : 58) : M.right;
   const iw = width - M.left - right;
-  const ih = height - M.top - M.bottom;
+  const top = events.length ? EVENT_TOP : M.top;
+  const ih = height - top - M.bottom;
   const x = scaleUtc().domain([view.t0, view.t1]).range([0, iw]);
   const y = scaleLinear().domain([0, view.vmax * 1.08]).nice(5).range([ih, 0]);
   const yTicks = y.ticks(5);
@@ -119,7 +126,16 @@ export default function Chart({
     .sort((a, b) => a.py - b.py);
   const endsFit = endLabels && ends.every((e, i) => i === 0 || e.py - ends[i - 1].py >= 15);
 
-  const visEvents = events.filter((e) => e.t >= view.t0 && e.t <= view.t1);
+  // badges that would touch their left neighbour go up a row
+  let prevX = -99;
+  let prevRow = 0;
+  const visEvents = events.filter((e) => e.t >= view.t0 && e.t <= view.t1).map((e) => {
+    const px = x(e.t);
+    const row = px - prevX < 22 && prevRow === 0 ? 1 : 0;
+    prevX = px;
+    prevRow = row;
+    return { ...e, row };
+  });
   const tipLeft = hoverT != null ? M.left + x(hoverT) : 0;
   const tipFlip = tipLeft > width * 0.6;
   const tableRows = view.xs.slice(-400);
@@ -137,7 +153,7 @@ export default function Chart({
         </ul>
       )}
       <div className="plot" ref={wrap} style={{ height }}>
-        <svg
+        {width > 0 && <svg
           width={width}
           height={height}
           role="img"
@@ -160,7 +176,7 @@ export default function Chart({
               <rect x={-6} y={-6} width={iw + 12} height={ih + 12} />
             </clipPath>
           </defs>
-          <g transform={`translate(${M.left},${M.top})`}>
+          <g transform={`translate(${M.left},${top})`}>
             {shadeFrom != null && shadeFrom < view.t1 && (
               <g>
                 <rect className="shade" x={Math.max(0, x(shadeFrom))} y={0} width={iw - Math.max(0, x(shadeFrom))} height={ih} />
@@ -188,9 +204,9 @@ export default function Chart({
             )}
             {visEvents.map((e) => (
               <g key={e.n} transform={`translate(${x(e.t)},0)`}>
-                <line className="ref" y1={-4} y2={ih} />
-                <circle className="badge" cy={-14} r={9} />
-                <text className="badge-n" y={-14} dy="0.34em" textAnchor="middle">{e.n}</text>
+                <line className="ref" y1={-4 - e.row * 20} y2={ih} />
+                <circle className="badge" cy={-14 - e.row * 20} r={9} />
+                <text className="badge-n" y={-14 - e.row * 20} dy="0.34em" textAnchor="middle">{e.n}</text>
                 <title>{e.label}</title>
               </g>
             ))}
@@ -206,7 +222,7 @@ export default function Chart({
             </g>
             {endsFit && ends.map((e) => (
               <text key={e.s.key} className="end" x={iw + 10} y={e.py} dy="0.32em">
-                <tspan className="end-v">{format(e.last.v as number)}</tspan> {e.s.label}
+                <tspan className="end-v">{format(e.last.v as number)}</tspan>{endNames ? ` ${e.s.label}` : ''}
               </text>
             ))}
             {!endLabels && ends[0] && (
@@ -251,7 +267,7 @@ export default function Chart({
               onDoubleClick={() => onReset?.()}
             />
           </g>
-        </svg>
+        </svg>}
         {hoverT != null && hoverRows.length > 0 && !drag && (
           <div className="tip" style={tipFlip ? { right: width - tipLeft + 12 } : { left: tipLeft + 12 }} role="status">
             <div className="tip-h">{hoverRows[0].p!.label}</div>
